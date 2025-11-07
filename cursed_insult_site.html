@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cursed Welcome</title>
+  <style>
+    :root{--bg:#0b0f14;--card:#0f1720;--accent:#ff4d6d;--muted:#9aa7b2}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto, Helvetica, Arial; background:linear-gradient(180deg,#071021 0%, #081729 60%);color:#e6eef6}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:32px}
+    .card{width:min(820px,96%);background:radial-gradient(circle at 10% 10%, rgba(255,77,109,0.06), transparent 10%),var(--card);border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(2,6,12,0.6);border:1px solid rgba(255,255,255,0.03)}
+    h1{margin:0 0 8px;font-size:28px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .controls{display:flex;gap:8px;margin-bottom:14px}
+    input[type=text]{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{padding:10px 12px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),#ff7a6b);color:#071021;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .output{margin-top:18px;padding:18px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:16px;color:var(--muted);font-size:13px;text-align:right}
+    .tag{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:12px}
+    .danger{color:#ffb3bd}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Welcome — or whatever</h1>
+      <p class="lead">Type a name and I'll greet them properly: with mild mockery or brutal honesty. Use at your own risk.</p>
+
+      <div class="row">
+        <div style="flex:1">
+          <div class="controls">
+            <input id="name" type="text" placeholder="Enter visitor's name (or leave blank for 'you')" />
+            <button id="go">Annoy</button>
+            <button id="random" class="ghost">Random</button>
+            <button id="copy" class="ghost">Copy Insult</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+            <label class="tag">Tone:</label>
+            <select id="tone" style="padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.04)">
+              <option value="mild">Mild (funny)</option>
+              <option value="spicy">Spicy (rude)</option>
+              <option value="roast">Roast (brutal)</option>
+            </select>
+            <label class="tag">Delay:</label>
+            <input id="delay" type="range" min="0" max="3000" value="350" style="width:140px" />
+            <span class="small" style="margin-left:8px" id="delayLabel">350ms</span>
+          </div>
+
+          <div class="output" id="out">Press <strong>Annoy</strong> and watch the chaos.</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+            <div class="small">Made for chaos. No hate, just burns.</div>
+            <div>
+              <button id="download" class="ghost">Download HTML</button>
+              <button id="toggle" class="ghost">Toggle Wild Mode</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer><span class="small">Cursed site • harmless fun • not for bigots</span></footer>
+    </div>
+  </div>
+
+  <script>
+    const mild = [
+      "Hey NAME. You cute, but you're low on IQ points today.",
+      "NAME — solid effort, like a participation medal.",
+      "Oh look, NAME showed up. The party becomes slightly less boring.",
+      "NAME, you tried. That counts for something, I guess."
+    ];
+
+    const spicy = [
+      "NAME, you're the reason the gene pool needs a filter.",
+      "Nice to see you, NAME. Try not to trip over your expectations.",
+      "NAME, did you hear? The circus called — they want their clown back.",
+      "NAME, you have the charisma of a damp sponge."
+    ];
+
+    const roast = [
+      "NAME, if cluelessness was a sport, you'd have the gold.",
+      "Everyone has a purpose. Yours is to provide comic relief, NAME.",
+      "NAME, you're like a software update at 2AM: unexpected and mildly dangerous.",
+      "NAME, your brain's on airplane mode. Permanently."
+    ];
+
+    let wild = false;
+    const out = document.getElementById('out');
+    const nameInput = document.getElementById('name');
+    const tone = document.getElementById('tone');
+    const delay = document.getElementById('delay');
+    const delayLabel = document.getElementById('delayLabel');
+
+    delay.addEventListener('input', ()=> delayLabel.textContent = delay.value + 'ms');
+
+    function pickInsult(n){
+      const t = tone.value;
+      const arr = t==='mild'?mild: t==='spicy'?spicy:roast;
+      let s = arr[Math.floor(Math.random()*arr.length)];
+      s = s.replace(/NAME/g,n);
+      if(wild){
+        // sprinkle a bit more chaos
+        const emojis = ['🔥','💀','😏','🤡','💥'];
+        s += ' ' + emojis[Math.floor(Math.random()*emojis.length)];
+      }
+      return s;
+    }
+
+    function showInsult(){
+      const nRaw = nameInput.value.trim();
+      const n = nRaw || 'you';
+      out.textContent = 'Processing...';
+      const ms = Number(delay.value);
+      setTimeout(()=>{
+        const ins = pickInsult(n);
+        out.textContent = ins;
+      }, ms);
+    }
+
+    document.getElementById('go').addEventListener('click', showInsult);
+    document.getElementById('random').addEventListener('click', ()=>{
+      const names = ['Alex','Jordan','Sam','Taylor','Chris','Pat','Riley','Casey'];
+      nameInput.value = names[Math.floor(Math.random()*names.length)];
+      showInsult();
+    });
+
+    document.getElementById('toggle').addEventListener('click', ()=>{ wild = !wild; document.getElementById('toggle').textContent = wild? 'Wild: ON' : 'Toggle Wild Mode'; });
+
+    document.getElementById('copy').addEventListener('click', ()=>{
+      const text = out.textContent || pickInsult(nameInput.value||'you');
+      navigator.clipboard?.writeText(text).then(()=>{
+        const prev = document.getElementById('copy').textContent;
+        document.getElementById('copy').textContent = 'Copied';
+        setTimeout(()=> document.getElementById('copy').textContent = prev,900);
+      }).catch(()=>{
+        alert('Copy failed — just select and Ctrl+C.');
+      });
+    });
+
+    document.getElementById('download').addEventListener('click', ()=>{
+      const html = `<!doctype html>\n${document.documentElement.outerHTML}`;
+      const blob = new Blob([html],{type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'cursed-welcome.html'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Keyboard shortcut: Enter to Annoy
+    nameInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') showInsult(); });
+
+    // Small friendly prompt if loaded without interaction
+    window.addEventListener('load', ()=>{
+      // intentionally do not auto-prompt; privacy
+    });
+  </script>
+</body>
+</html>
